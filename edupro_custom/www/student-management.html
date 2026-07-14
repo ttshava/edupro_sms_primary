@@ -176,6 +176,12 @@
 				<div class="field"><label>Mobile Number</label><input type="text" id="f-mobile" /></div>
 				<div class="field full"><label>Email (auto-generated if left blank)</label><input type="text" id="f-email" placeholder="student@greshamprimary.ac.zw" /></div>
 
+				<div class="section-divider">Balances</div>
+				<div class="field">
+					<label>Previous Years Outstanding Balance</label>
+					<input type="number" id="f-opening-balance" min="0" step="0.01" placeholder="0.00" />
+				</div>
+
 				<div class="section-divider" id="guardian-section-label">Guardian (optional)</div>
 				<div class="field"><label>Guardian Name</label><input type="text" id="f-guardian-name" /></div>
 				<div class="field"><label>Guardian Phone</label><input type="text" id="f-guardian-phone" /></div>
@@ -337,6 +343,7 @@
 			document.getElementById("form-title").textContent = "Add New Student";
 			["f-first-name", "f-last-name", "f-dob", "f-joining-date", "f-mobile", "f-email",
 				"f-guardian-name", "f-guardian-phone"].forEach((id) => (document.getElementById(id).value = ""));
+			document.getElementById("f-opening-balance").value = "0";
 			document.getElementById("f-gender").value = "";
 			document.getElementById("f-program").value = "";
 			document.getElementById("f-academic-year").value = "";
@@ -366,6 +373,7 @@
 				document.getElementById("f-dob").value = d.date_of_birth || "";
 				document.getElementById("f-joining-date").value = d.joining_date || "";
 				document.getElementById("f-mobile").value = d.student_mobile_number || "";
+				document.getElementById("f-opening-balance").value = d.previous_years_outstanding_balance || "0";
 				document.getElementById("f-email").value = d.student_email_id || "";
 				document.getElementById("f-email").parentElement.querySelector("label").textContent = "Email";
 				document.getElementById("f-program").value = d.program || "";
@@ -402,6 +410,7 @@
 				joining_date: document.getElementById("f-joining-date").value,
 				student_mobile_number: document.getElementById("f-mobile").value.trim(),
 				student_email_id: document.getElementById("f-email").value.trim(),
+				previous_years_outstanding_balance: parseFloat(document.getElementById("f-opening-balance").value) || 0,
 			};
 			const program = document.getElementById("f-program").value;
 			const academicYear = document.getElementById("f-academic-year").value;

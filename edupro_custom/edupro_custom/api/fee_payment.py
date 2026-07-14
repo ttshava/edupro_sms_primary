@@ -149,10 +149,14 @@ def get_student_statement(student):
 	frappe.has_permission("Sales Invoice", ptype="read", throw=True)
 
 	student_info = frappe.db.get_value(
-		"Student", student, ["student_name", "student_email_id"], as_dict=True
+		"Student",
+		student,
+		["student_name", "student_email_id", "previous_years_outstanding_balance"],
+		as_dict=True,
 	)
 	if not student_info:
 		frappe.throw(_("Student {0} not found").format(student))
+	opening_balance = flt(student_info.previous_years_outstanding_balance)
 
 	enrollment = frappe.db.get_value(
 		"Program Enrollment",
@@ -255,6 +259,8 @@ def get_student_statement(student):
 			)
 		payments.sort(key=lambda p: p["posting_date"] or "", reverse=True)
 
+	current_outstanding = sum(flt(t["outstanding"]) for t in terms.values())
+
 	return {
 		"student": {
 			"name": student,
@@ -263,7 +269,9 @@ def get_student_statement(student):
 			"academic_year": enrollment.academic_year if enrollment else None,
 			"student_group": ", ".join(sorted(groups)) if groups else None,
 		},
+		"opening_balance": opening_balance,
 		"terms": sorted(terms.values(), key=lambda t: t["term"]),
 		"invoices": invoice_rows,
 		"payments": payments,
+		"total_outstanding_with_opening_balance": current_outstanding + opening_balance,
 	}

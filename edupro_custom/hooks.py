@@ -23,6 +23,10 @@ fixtures = [
 		"dt": "Workspace",
 		"filters": [["name", "in", ["School Head Dashboard"]]],
 	},
+	{
+		"dt": "Custom Field",
+		"filters": [["name", "in", ["Student-previous_years_outstanding_balance"]]],
+	},
 ]
 
 # Apps

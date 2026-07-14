@@ -77,7 +77,23 @@
 		.student-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; font-size: var(--text-sm, 13px); border-top: 1px solid var(--border-color, #eee); padding-top: 14px; }
 		.student-grid div span { display: block; color: var(--text-muted, #8d99a6); font-size: var(--text-xs, 12px); }
 
+		.balance-brought-forward {
+			display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 12px 14px;
+			background: var(--gray-50, #f8f8f8); border: 1px solid var(--border-color, #eee); border-radius: var(--portal-radius);
+		}
+		.balance-brought-forward .label { font-size: var(--text-sm, 13px); }
+		.balance-brought-forward .label small { display: block; color: var(--text-muted, #8d99a6); font-size: var(--text-xs, 12px); font-weight: 400; margin-top: 2px; }
+		.balance-brought-forward strong { font-size: var(--text-md, 15px); font-variant-numeric: tabular-nums; }
+		.balance-brought-forward strong.zero { color: var(--text-muted, #8d99a6); }
+		.balance-brought-forward strong.owing { color: var(--red-700, #b91c1c); }
+
 		.term-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+		.grand-total-bar {
+			display: flex; align-items: center; justify-content: space-between; margin: -6px 0 18px;
+			padding: 14px 18px; background: var(--brand-dark); color: #fff; border-radius: var(--portal-radius);
+		}
+		.grand-total-bar span:first-child { font-size: var(--text-sm, 13px); font-weight: 600; }
+		.grand-total-bar strong { font-size: var(--text-lg, 17px); font-variant-numeric: tabular-nums; }
 		.term-card {
 			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius);
 			padding: 16px 18px;
@@ -190,9 +206,21 @@
 					<div><span>Academic Year</span><strong id="s-year"></strong></div>
 					<div><span>Statement Date</span><strong id="s-date"></strong></div>
 				</div>
+				<div class="balance-brought-forward">
+					<div class="label">
+						Balance Brought Forward
+						<small>Outstanding fees from previous academic years</small>
+					</div>
+					<strong id="s-opening-balance"></strong>
+				</div>
 			</div>
 
 			<div class="term-row" id="term-summary"></div>
+
+			<div class="grand-total-bar">
+				<span>Total Outstanding (including previous years)</span>
+				<strong id="s-total-outstanding"></strong>
+			</div>
 
 			<div class="card">
 				<h3>Invoices</h3>
@@ -270,6 +298,14 @@
 				document.getElementById("s-program").textContent = data.student.program || "—";
 				document.getElementById("s-year").textContent = data.student.academic_year || "—";
 				document.getElementById("s-date").textContent = new Date().toLocaleDateString();
+
+				const openingBalance = data.opening_balance || 0;
+				const openingEl = document.getElementById("s-opening-balance");
+				openingEl.textContent = fmtMoney(openingBalance);
+				openingEl.className = openingBalance > 0 ? "owing" : "zero";
+
+				document.getElementById("s-total-outstanding").textContent =
+					fmtMoney(data.total_outstanding_with_opening_balance || 0);
 
 				const termWrap = document.getElementById("term-summary");
 				termWrap.innerHTML = "";

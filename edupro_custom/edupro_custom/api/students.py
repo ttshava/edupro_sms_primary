@@ -2,7 +2,7 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import nowdate
+from frappe.utils import flt, nowdate
 
 
 @contextmanager
@@ -65,6 +65,7 @@ def get_student_detail(student):
 		"student_email_id": doc.student_email_id,
 		"student_mobile_number": doc.student_mobile_number,
 		"enabled": doc.enabled,
+		"previous_years_outstanding_balance": flt(doc.previous_years_outstanding_balance),
 		"program": enrollment.program if enrollment else None,
 		"academic_year": enrollment.academic_year if enrollment else None,
 		"student_groups": groups,
@@ -94,6 +95,7 @@ def create_student(data):
 	student.joining_date = data.get("joining_date") or nowdate()
 	student.student_email_id = email
 	student.student_mobile_number = data.get("student_mobile_number")
+	student.previous_years_outstanding_balance = flt(data.get("previous_years_outstanding_balance"))
 	with as_administrator():
 		student.insert(ignore_permissions=True)
 
@@ -142,6 +144,8 @@ def update_student(student, data):
 	if email:
 		doc.student_email_id = email
 	doc.student_mobile_number = data.get("student_mobile_number")
+	if "previous_years_outstanding_balance" in data:
+		doc.previous_years_outstanding_balance = flt(data.get("previous_years_outstanding_balance"))
 	with as_administrator():
 		doc.save(ignore_permissions=True)
 
