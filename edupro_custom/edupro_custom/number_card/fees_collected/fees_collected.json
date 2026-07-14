@@ -1,0 +1,23 @@
+{
+ "creation": "2026-07-13 10:21:46.845857",
+ "currency": "USD",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Sales Invoice",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Fees Collected",
+ "method": "edupro_custom.edupro_custom.api.dashboard.fees_collected",
+ "modified": "2026-07-13 11:44:14.738704",
+ "modified_by": "Administrator",
+ "module": "Edupro Custom",
+ "name": "Fees Collected",
+ "owner": "Administrator",
+ "report_function": "Sum",
+ "show_full_number": 0,
+ "show_percentage_stats": 0,
+ "stats_time_interval": "Daily",
+ "type": "Custom"
+}

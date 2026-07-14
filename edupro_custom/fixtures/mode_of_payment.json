@@ -1,0 +1,38 @@
+[
+ {
+  "accounts": [
+   {
+    "company": "Gresham Primary School",
+    "default_account": "Bank Transfer Account - GPS",
+    "parent": "Bank Transfer",
+    "parentfield": "accounts",
+    "parenttype": "Mode of Payment"
+   }
+  ],
+  "docstatus": 0,
+  "doctype": "Mode of Payment",
+  "enabled": 1,
+  "mode_of_payment": "Bank Transfer",
+  "modified": "2026-07-13 10:01:38.062989",
+  "name": "Bank Transfer",
+  "type": "Bank"
+ },
+ {
+  "accounts": [
+   {
+    "company": "Gresham Primary School",
+    "default_account": "Mobile Money Account - GPS",
+    "parent": "Ecocash",
+    "parentfield": "accounts",
+    "parenttype": "Mode of Payment"
+   }
+  ],
+  "docstatus": 0,
+  "doctype": "Mode of Payment",
+  "enabled": 1,
+  "mode_of_payment": "Ecocash",
+  "modified": "2026-07-13 10:01:38.072410",
+  "name": "Ecocash",
+  "type": "Bank"
+ }
+]

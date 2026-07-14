@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Student Fee Statement</title>
+	{{ include_style('website.bundle.css') }}
+	<style>
+		:root {
+			--portal-radius: 10px; --portal-radius-sm: 6px;
+			--brand: #FF0527; --brand-dark: #000; --brand-hover: #cc0420; --brand-tint: #ffe5e8;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0; font-family: var(--font-stack); background: var(--bg-color, #f4f5f6);
+			color: var(--text-color, #1c1c1c); font-size: var(--text-base, 14px);
+		}
+		.icon { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; stroke: currentColor; fill: none; stroke-width: 1.5; }
+		.icon-md { width: 18px; height: 18px; }
+		.icon-sm { width: 14px; height: 14px; }
+
+		.topbar {
+			display: flex; align-items: center; justify-content: space-between; padding: 14px 28px;
+			background: var(--fg-color, #fff); border-bottom: 1px solid var(--border-color, #e0e0e0);
+		}
+		.topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--text-lg, 16px); }
+		.topbar .brand .badge {
+			width: 34px; height: 34px; border-radius: 8px; background: var(--brand-tint);
+			color: var(--brand); display: flex; align-items: center; justify-content: center;
+		}
+		.topbar .actions { display: flex; align-items: center; gap: 14px; font-size: var(--text-sm, 13px); }
+		.topbar .actions a, .topbar .actions button {
+			color: var(--text-muted, #8d99a6); text-decoration: none; display: flex; align-items: center; gap: 5px;
+			background: none; border: none; font-family: var(--font-stack); font-size: var(--text-sm, 13px); cursor: pointer;
+		}
+		.topbar .actions a:hover, .topbar .actions button:hover { color: var(--text-color, #1c1c1c); }
+		.btn-print {
+			background: var(--brand) !important; color: #fff !important; padding: 8px 16px;
+			border-radius: var(--portal-radius-sm) !important; font-weight: 600;
+		}
+		.btn-print:hover { background: var(--brand-hover) !important; color: #fff !important; }
+
+		.page-wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+
+		.search-card {
+			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius);
+			padding: 18px 22px; margin-bottom: 20px; display: flex; gap: 10px; align-items: center;
+		}
+		.search-card input {
+			flex: 1; padding: 10px 14px; border-radius: var(--portal-radius-sm); border: 1px solid var(--border-color, #d1d8dd);
+			font-family: var(--font-stack); font-size: var(--text-base, 14px);
+		}
+		.search-card .dropdown-wrap { position: relative; flex: 1; }
+		.dropdown {
+			position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--fg-color, #fff);
+			border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius-sm);
+			box-shadow: var(--shadow-md, 0 4px 12px rgba(0,0,0,.08)); max-height: 260px; overflow-y: auto; z-index: 20;
+			display: none;
+		}
+		.dropdown.show { display: block; }
+		.dropdown .opt { padding: 10px 14px; cursor: pointer; display: flex; justify-content: space-between; }
+		.dropdown .opt:hover { background: var(--gray-50, #f8f8f8); }
+
+		#statement { display: none; }
+		#statement.show { display: block; }
+
+		.statement-header {
+			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius);
+			padding: 22px; margin-bottom: 18px;
+		}
+		.statement-logo { display: block; margin: 0 auto 10px; height: 44px; width: auto; object-fit: contain; }
+		.statement-header .school { text-align: center; font-size: var(--text-xl, 18px); font-weight: 700; }
+		.statement-header .doc-title {
+			text-align: center; font-size: var(--text-sm, 13px); text-transform: uppercase; letter-spacing: 1.5px;
+			color: var(--brand); font-weight: 600; margin-top: 4px; margin-bottom: 16px;
+		}
+		.student-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; font-size: var(--text-sm, 13px); border-top: 1px solid var(--border-color, #eee); padding-top: 14px; }
+		.student-grid div span { display: block; color: var(--text-muted, #8d99a6); font-size: var(--text-xs, 12px); }
+
+		.term-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+		.term-card {
+			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius);
+			padding: 16px 18px;
+		}
+		.term-card h4 { margin: 0 0 10px; font-size: var(--text-sm, 13px); }
+		.term-card .row { display: flex; justify-content: space-between; font-size: var(--text-xs, 12px); padding: 3px 0; }
+		.term-card .row.total { border-top: 1px solid var(--border-color, #eee); margin-top: 6px; padding-top: 8px; font-weight: 700; font-size: var(--text-sm, 13px); }
+
+		.card {
+			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius);
+			padding: 20px; margin-bottom: 18px;
+		}
+		.card h3 {
+			margin: 0 0 14px; font-size: var(--text-md, 13px); text-transform: uppercase; letter-spacing: .04em;
+			color: var(--text-muted, #8d99a6);
+		}
+		table.data { width: 100%; border-collapse: collapse; font-size: var(--text-sm, 13px); }
+		table.data th {
+			text-align: left; padding: 8px 10px; color: var(--text-muted, #8d99a6); font-weight: 500;
+			border-bottom: 1px solid var(--border-color, #e0e0e0); font-size: var(--text-xs, 12px);
+			text-transform: uppercase;
+		}
+		table.data td { padding: 8px 10px; border-bottom: 1px solid var(--border-color, #f0f0f0); }
+		table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
+		.badge-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: var(--text-xs, 12px); font-weight: 500; }
+		.badge-pill.paid { background: var(--green-100, #dcfce7); color: var(--green-700, #15803d); }
+		.badge-pill.partial { background: var(--orange-100, #ffedd5); color: var(--orange-700, #9a3412); }
+		.badge-pill.unpaid { background: var(--red-100, #fee2e2); color: var(--red-700, #b91c1c); }
+		.badge-pill.draft { background: var(--gray-100, #f1f1f1); color: var(--gray-600, #4b5563); }
+
+		.empty-state { text-align: center; padding: 30px 10px; color: var(--text-muted, #8d99a6); }
+
+		.site-footer {
+			margin-top: 40px; background: var(--brand-dark); color: #fff; padding: 26px 28px 22px;
+		}
+		.site-footer .footer-inner {
+			max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; align-items: center;
+			text-align: center; gap: 10px;
+		}
+		.site-footer .footer-logo { height: 36px; width: auto; object-fit: contain; filter: brightness(0) invert(1); }
+		.site-footer .footer-copyright { font-size: var(--text-sm, 13px); font-weight: 600; }
+		.site-footer .footer-contact { font-size: var(--text-xs, 12px); color: #ccc; }
+		.site-footer .footer-contact a { color: #fff; text-decoration: underline; }
+
+		@media print {
+			.topbar, .search-card, .no-print { display: none !important; }
+			body { background: #fff; }
+			.page-wrap { max-width: 100%; padding: 0; }
+			.card, .statement-header, .term-card { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; }
+		}
+
+		a:focus-visible, button:focus-visible, input:focus-visible {
+			outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px;
+		}
+
+		@media (max-width: 640px) {
+			.topbar { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+			.page-wrap { padding: 20px 14px 50px; }
+		}
+	</style>
+</head>
+<body>
+	<div class="topbar">
+		<div class="brand">
+			<span class="badge">
+				<svg class="icon icon-md"><use href="/assets/frappe/icons/timeless/icons.svg#icon-file-large"></use></svg>
+			</span>
+			{{ school_name }} &middot; Fee Statement
+		</div>
+		<div class="actions">
+			<button class="btn-print no-print" id="print-btn" style="display:none;">
+				<svg class="icon icon-sm"><use href="/assets/frappe/icons/timeless/icons.svg#icon-printer"></use></svg>
+				Print
+			</button>
+			<a href="{{ back_url }}" class="no-print">
+				<svg class="icon icon-sm"><use href="/assets/frappe/icons/timeless/icons.svg#icon-arrow-left"></use></svg>
+				{{ back_label }}
+			</a>
+			<span>{{ full_name }}</span>
+			<a href="#" id="logout-link">
+				<svg class="icon icon-sm"><use href="/assets/frappe/icons/timeless/icons.svg#icon-external-link"></use></svg>
+				Log out
+			</a>
+		</div>
+	</div>
+
+	<div class="page-wrap">
+		<div class="search-card no-print">
+			<div class="dropdown-wrap">
+				<input type="text" id="student-search" placeholder="Search student by name or ID to view their statement..." autocomplete="off" />
+				<div class="dropdown" id="student-dropdown"></div>
+			</div>
+		</div>
+
+		<div id="empty-state" class="empty-state">
+			<svg class="icon" style="width:32px;height:32px;margin-bottom:10px;"><use href="/assets/frappe/icons/timeless/icons.svg#icon-search"></use></svg>
+			<div>Search for a student above to view their fee statement.</div>
+		</div>
+
+		<div id="statement">
+			<div class="statement-header">
+				<img src="{{ logo }}" alt="{{ school_name }}" class="statement-logo" />
+				<div class="school">{{ school_name }}</div>
+				<div class="doc-title">Student Fee Statement</div>
+				<div class="student-grid">
+					<div><span>Student Name</span><strong id="s-name"></strong></div>
+					<div><span>Student ID</span><strong id="s-id"></strong></div>
+					<div><span>Class</span><strong id="s-class"></strong></div>
+					<div><span>Program</span><strong id="s-program"></strong></div>
+					<div><span>Academic Year</span><strong id="s-year"></strong></div>
+					<div><span>Statement Date</span><strong id="s-date"></strong></div>
+				</div>
+			</div>
+
+			<div class="term-row" id="term-summary"></div>
+
+			<div class="card">
+				<h3>Invoices</h3>
+				<table class="data">
+					<thead>
+						<tr><th>Invoice</th><th>Term</th><th>Posting Date</th><th>Due Date</th><th class="num">Billed</th><th class="num">Outstanding</th><th>Status</th></tr>
+					</thead>
+					<tbody id="invoices-body"></tbody>
+				</table>
+			</div>
+
+			<div class="card">
+				<h3>Payment History</h3>
+				<table class="data" id="payments-table">
+					<thead>
+						<tr><th>Date</th><th>Receipt No</th><th>Invoice</th><th>Mode</th><th>Reference</th><th class="num">Amount</th></tr>
+					</thead>
+					<tbody id="payments-body"></tbody>
+				</table>
+				<div class="empty-state" id="no-payments" style="display:none; padding: 16px;">No payments recorded yet.</div>
+			</div>
+		</div>
+	</div>
+
+	<footer class="site-footer no-print">
+		<div class="footer-inner">
+			<img src="https://edupro.co.zw/assets/img/logo.png" alt="Edupro" class="footer-logo" />
+			<div class="footer-copyright">Edupro School Management System &copy; 2026</div>
+			<div class="footer-contact">
+				Contact: +263 788 111 611 &nbsp;|&nbsp; Email: <a href="mailto:info@edupro.co.zw">info@edupro.co.zw</a>
+				&nbsp;|&nbsp; Website: <a href="https://www.edupro.co.zw" target="_blank" rel="noopener">www.edupro.co.zw</a>
+			</div>
+		</div>
+	</footer>
+
+	<script>
+	(function () {
+		const csrfToken = "{{ frappe.session.csrf_token }}";
+
+		function apiCall(method, args) {
+			return fetch("/api/method/" + method, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": csrfToken },
+				body: JSON.stringify(args || {}),
+			}).then(async (res) => {
+				const data = await res.json();
+				if (!res.ok) {
+					const msg = (data && data._server_messages)
+						? JSON.parse(data._server_messages).map(m => JSON.parse(m).message).join(" ")
+						: (data && data.exception) || "Something went wrong.";
+					throw new Error(msg);
+				}
+				return data.message;
+			});
+		}
+
+		function fmtMoney(v) {
+			return "$ " + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+		}
+
+		function statusBadge(status) {
+			const cls = { Paid: "paid", Partial: "partial", Unpaid: "unpaid", Draft: "draft" }[status] || "draft";
+			return '<span class="badge-pill ' + cls + '">' + status + "</span>";
+		}
+
+		function loadStatement(student) {
+			apiCall("edupro_custom.edupro_custom.api.fee_payment.get_student_statement", { student }).then((data) => {
+				document.getElementById("empty-state").style.display = "none";
+				document.getElementById("statement").classList.add("show");
+				document.getElementById("print-btn").style.display = "inline-flex";
+
+				document.getElementById("s-name").textContent = data.student.student_name;
+				document.getElementById("s-id").textContent = data.student.name;
+				document.getElementById("s-class").textContent = data.student.student_group || "—";
+				document.getElementById("s-program").textContent = data.student.program || "—";
+				document.getElementById("s-year").textContent = data.student.academic_year || "—";
+				document.getElementById("s-date").textContent = new Date().toLocaleDateString();
+
+				const termWrap = document.getElementById("term-summary");
+				termWrap.innerHTML = "";
+				if (!data.terms.length) {
+					termWrap.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">No fee terms billed yet.</div>';
+				}
+				data.terms.forEach((t) => {
+					const div = document.createElement("div");
+					div.className = "term-card";
+					div.innerHTML =
+						"<h4>" + t.term + "</h4>" +
+						'<div class="row"><span>Billed</span><span>' + fmtMoney(t.billed) + "</span></div>" +
+						'<div class="row"><span>Collected</span><span>' + fmtMoney(t.collected) + "</span></div>" +
+						'<div class="row total"><span>Outstanding</span><span>' + fmtMoney(t.outstanding) + "</span></div>";
+					termWrap.appendChild(div);
+				});
+
+				const invBody = document.getElementById("invoices-body");
+				invBody.innerHTML = "";
+				if (!data.invoices.length) {
+					invBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted,#8d99a6); padding:16px;">No invoices found.</td></tr>';
+				}
+				data.invoices.forEach((inv) => {
+					const tr = document.createElement("tr");
+					tr.innerHTML =
+						"<td>" + inv.name + "</td>" +
+						"<td>" + (inv.term || "—") + "</td>" +
+						"<td>" + (inv.posting_date || "") + "</td>" +
+						"<td>" + (inv.due_date || "") + "</td>" +
+						'<td class="num">' + fmtMoney(inv.grand_total) + "</td>" +
+						'<td class="num">' + fmtMoney(inv.outstanding_amount) + "</td>" +
+						"<td>" + statusBadge(inv.status) + "</td>";
+					invBody.appendChild(tr);
+				});
+
+				const payBody = document.getElementById("payments-body");
+				payBody.innerHTML = "";
+				if (!data.payments.length) {
+					document.getElementById("no-payments").style.display = "block";
+					document.getElementById("payments-table").style.display = "none";
+				} else {
+					document.getElementById("no-payments").style.display = "none";
+					document.getElementById("payments-table").style.display = "table";
+					data.payments.forEach((p) => {
+						const tr = document.createElement("tr");
+						tr.innerHTML =
+							"<td>" + (p.posting_date || "") + "</td>" +
+							"<td>" + p.payment_entry + "</td>" +
+							"<td>" + p.invoice + "</td>" +
+							"<td>" + (p.mode_of_payment || "") + "</td>" +
+							"<td>" + (p.reference_no || "—") + "</td>" +
+							'<td class="num">' + fmtMoney(p.allocated_amount) + "</td>";
+						payBody.appendChild(tr);
+					});
+				}
+			}).catch((e) => alert(e.message));
+		}
+
+		const searchInput = document.getElementById("student-search");
+		const dropdown = document.getElementById("student-dropdown");
+		let searchTimer = null;
+
+		searchInput.addEventListener("input", () => {
+			clearTimeout(searchTimer);
+			const txt = searchInput.value.trim();
+			if (!txt) { dropdown.classList.remove("show"); return; }
+			searchTimer = setTimeout(() => doSearch(txt), 250);
+		});
+
+		function doSearch(txt) {
+			apiCall("frappe.client.get_list", {
+				doctype: "Student",
+				filters: JSON.stringify({ enabled: 1, student_name: ["like", "%" + txt + "%"] }),
+				fields: JSON.stringify(["name", "student_name"]),
+				limit_page_length: 10,
+			}).then((rows) => {
+				dropdown.innerHTML = "";
+				(rows || []).forEach((r) => {
+					const opt = document.createElement("div");
+					opt.className = "opt";
+					opt.innerHTML = "<span>" + r.student_name + "</span><span style='color:var(--text-muted,#8d99a6)'>" + r.name + "</span>";
+					opt.addEventListener("click", () => {
+						searchInput.value = r.student_name;
+						dropdown.classList.remove("show");
+						loadStatement(r.name);
+						history.replaceState(null, "", "?student=" + encodeURIComponent(r.name));
+					});
+					dropdown.appendChild(opt);
+				});
+				dropdown.classList.add("show");
+			});
+		}
+
+		document.addEventListener("click", (e) => {
+			if (!e.target.closest(".dropdown-wrap")) dropdown.classList.remove("show");
+		});
+
+		document.getElementById("print-btn").addEventListener("click", () => window.print());
+
+		document.getElementById("logout-link").addEventListener("click", (e) => {
+			e.preventDefault();
+			apiCall("logout", {}).finally(() => (window.location.href = "/login"));
+		});
+
+		const params = new URLSearchParams(window.location.search);
+		const preselected = params.get("student");
+		if (preselected) loadStatement(preselected);
+	})();
+	</script>
+</body>
+</html>

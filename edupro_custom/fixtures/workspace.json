@@ -1,0 +1,115 @@
+[
+ {
+  "charts": [],
+  "content": "[{\"id\": \"hdr1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Overview</b></span>\", \"col\": 12}}, {\"id\": \"nc-Total Students\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Students\", \"col\": 4}}, {\"id\": \"nc-Fees Collected\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Fees Collected\", \"col\": 4}}, {\"id\": \"nc-Outstanding Balance\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Outstanding Balance\", \"col\": 4}}, {\"id\": \"sp1\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"hdr2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Shortcuts</b></span>\", \"col\": 12}}, {\"id\": \"sc-Fee Collection Overview\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Fee Collection Overview\", \"col\": 4}}, {\"id\": \"sc-Student\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Student\", \"col\": 4}}, {\"id\": \"sc-Sales Invoice\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sales Invoice\", \"col\": 4}}]",
+  "custom_blocks": [],
+  "docstatus": 0,
+  "doctype": "Workspace",
+  "for_user": "",
+  "hide_custom": 0,
+  "icon": "dashboard",
+  "indicator_color": "green",
+  "is_hidden": 0,
+  "label": "School Head Dashboard",
+  "links": [],
+  "modified": "2026-07-13 11:23:05.747538",
+  "module": null,
+  "name": "School Head Dashboard",
+  "number_cards": [
+   {
+    "label": null,
+    "number_card_name": "Total Students",
+    "parent": "School Head Dashboard",
+    "parentfield": "number_cards",
+    "parenttype": "Workspace"
+   },
+   {
+    "label": null,
+    "number_card_name": "Fees Collected",
+    "parent": "School Head Dashboard",
+    "parentfield": "number_cards",
+    "parenttype": "Workspace"
+   },
+   {
+    "label": null,
+    "number_card_name": "Outstanding Balance",
+    "parent": "School Head Dashboard",
+    "parentfield": "number_cards",
+    "parenttype": "Workspace"
+   }
+  ],
+  "parent_page": null,
+  "public": 1,
+  "quick_lists": [],
+  "restrict_to_domain": null,
+  "roles": [
+   {
+    "parent": "School Head Dashboard",
+    "parentfield": "roles",
+    "parenttype": "Workspace",
+    "role": "School Head"
+   },
+   {
+    "parent": "School Head Dashboard",
+    "parentfield": "roles",
+    "parenttype": "Workspace",
+    "role": "System Manager"
+   }
+  ],
+  "sequence_id": 0.0,
+  "shortcuts": [
+   {
+    "color": null,
+    "doc_view": "",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Fee Collection Overview",
+    "link_to": "Fee Collection Overview",
+    "parent": "School Head Dashboard",
+    "parentfield": "shortcuts",
+    "parenttype": "Workspace",
+    "report_ref_doctype": "Sales Invoice",
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "Report",
+    "url": null
+   },
+   {
+    "color": null,
+    "doc_view": "List",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Student",
+    "link_to": "Student",
+    "parent": "School Head Dashboard",
+    "parentfield": "shortcuts",
+    "parenttype": "Workspace",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "DocType",
+    "url": null
+   },
+   {
+    "color": null,
+    "doc_view": "List",
+    "format": null,
+    "icon": null,
+    "kanban_board": null,
+    "label": "Sales Invoice",
+    "link_to": "Sales Invoice",
+    "parent": "School Head Dashboard",
+    "parentfield": "shortcuts",
+    "parenttype": "Workspace",
+    "report_ref_doctype": null,
+    "restrict_to_domain": null,
+    "stats_filter": null,
+    "type": "DocType",
+    "url": null
+   }
+  ],
+  "title": "School Head Dashboard"
+ }
+]

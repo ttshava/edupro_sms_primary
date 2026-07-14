@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Manage Students</title>
+	{{ include_style('website.bundle.css') }}
+	<style>
+		:root {
+			--portal-radius: 10px; --portal-radius-sm: 6px;
+			--brand: #FF0527; --brand-dark: #000; --brand-hover: #cc0420; --brand-tint: #ffe5e8;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0; font-family: var(--font-stack); background: var(--bg-color, #f4f5f6);
+			color: var(--text-color, #1c1c1c); font-size: var(--text-base, 14px);
+		}
+		.icon { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; stroke: currentColor; fill: none; stroke-width: 1.5; }
+		.icon-md { width: 18px; height: 18px; }
+		.icon-sm { width: 14px; height: 14px; }
+
+		.topbar {
+			display: flex; align-items: center; justify-content: space-between; padding: 14px 28px;
+			background: var(--fg-color, #fff); border-bottom: 1px solid var(--border-color, #e0e0e0);
+		}
+		.topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--text-lg, 16px); }
+		.topbar .brand .badge {
+			width: 34px; height: 34px; border-radius: 8px; background: var(--brand-tint);
+			color: var(--brand); display: flex; align-items: center; justify-content: center;
+		}
+		.topbar .actions { display: flex; align-items: center; gap: 14px; font-size: var(--text-sm, 13px); }
+		.topbar .actions a { color: var(--text-muted, #8d99a6); text-decoration: none; display: flex; align-items: center; gap: 5px; }
+		.topbar .actions a:hover { color: var(--text-color, #1c1c1c); }
+
+		.page-wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+		.page-title { font-size: var(--text-2xl, 20px); font-weight: 600; margin: 0 0 4px; }
+		.page-subtitle { color: var(--text-muted, #8d99a6); margin: 0 0 24px; font-size: var(--text-sm, 13px); }
+
+		.card {
+			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); border-radius: var(--portal-radius);
+			padding: 22px; margin-bottom: 20px; box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,.04));
+		}
+		.card h3 {
+			margin: 0 0 16px; font-size: var(--text-md, 13px); text-transform: uppercase; letter-spacing: .04em;
+			color: var(--text-muted, #8d99a6); display: flex; align-items: center; gap: 8px; justify-content: space-between;
+		}
+		.card h3 .actions-inline { text-transform: none; letter-spacing: normal; }
+
+		.search-box { position: relative; }
+		.search-box input {
+			width: 100%; padding: 11px 14px 11px 40px; border-radius: var(--portal-radius-sm);
+			border: 1px solid var(--border-color, #d1d8dd); font-size: var(--text-base, 14px);
+			font-family: var(--font-stack); outline: none;
+		}
+		.search-box input:focus { border-color: var(--brand); }
+		.search-box .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-muted, #8d99a6); }
+
+		table.students { width: 100%; border-collapse: collapse; font-size: var(--text-sm, 13px); margin-top: 14px; }
+		table.students th {
+			text-align: left; padding: 8px 10px; color: var(--text-muted, #8d99a6); font-weight: 500;
+			border-bottom: 1px solid var(--border-color, #e0e0e0); font-size: var(--text-xs, 12px);
+			text-transform: uppercase; letter-spacing: .03em;
+		}
+		table.students td { padding: 9px 10px; border-bottom: 1px solid var(--border-color, #f0f0f0); }
+		table.students .edit-link { color: var(--brand); text-decoration: none; font-size: var(--text-xs, 12px); font-weight: 600; }
+
+		.btn-primary {
+			background: var(--brand); color: #fff; border: none; border-radius: var(--portal-radius-sm);
+			padding: 0 18px; height: 44px; font-size: var(--text-sm, 13px); font-weight: 600; cursor: pointer;
+			display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-stack);
+		}
+		.btn-primary:hover { background: var(--brand-hover); }
+		.btn-secondary {
+			background: var(--gray-100, #f1f1f1); color: var(--text-color, #1c1c1c); border: none; border-radius: var(--portal-radius-sm);
+			padding: 0 18px; height: 44px; font-size: var(--text-sm, 13px); font-weight: 600; cursor: pointer; font-family: var(--font-stack);
+		}
+		.btn-secondary:hover { background: var(--gray-200, #e5e5e5); }
+
+		.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+		.field { margin-bottom: 4px; }
+		.field label { display: block; font-size: var(--text-xs, 12px); color: var(--text-muted, #8d99a6); margin-bottom: 5px; }
+		.field label .required { color: var(--brand); font-weight: 700; }
+		.field input, .field select {
+			width: 100%; padding: 9px 12px; border-radius: var(--portal-radius-sm); border: 1px solid var(--border-color, #d1d8dd);
+			font-family: var(--font-stack); font-size: var(--text-base, 14px); background: var(--fg-color, #fff);
+		}
+		.field input:focus, .field select:focus { border-color: var(--brand); }
+		.field.full { grid-column: 1 / -1; }
+		.section-divider {
+			grid-column: 1 / -1; margin: 8px 0 2px; padding-top: 14px; border-top: 1px solid var(--border-color, #e0e0e0);
+			font-size: var(--text-xs, 12px); text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, #8d99a6);
+		}
+		.form-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+		.toast {
+			position: fixed; top: 20px; right: 20px; padding: 14px 18px; border-radius: var(--portal-radius-sm);
+			background: var(--fg-color, #fff); border: 1px solid var(--border-color, #e0e0e0); box-shadow: var(--shadow-md, 0 4px 12px rgba(0,0,0,.1));
+			display: flex; align-items: center; gap: 10px; font-size: var(--text-sm, 13px); z-index: 100;
+			transform: translateX(120%); transition: transform .25s ease;
+		}
+		.toast.show { transform: translateX(0); }
+		.toast.success { border-left: 4px solid var(--green-500, #16a34a); }
+		.toast.success .icon { color: var(--green-500, #16a34a); }
+		.toast.error { border-left: 4px solid var(--red-500, #dc2626); }
+		.toast.error .icon { color: var(--red-500, #dc2626); }
+
+		.site-footer { margin-top: 40px; background: var(--brand-dark); color: #fff; padding: 26px 28px 22px; }
+		.site-footer .footer-inner { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+		.site-footer .footer-logo { height: 36px; width: auto; object-fit: contain; filter: brightness(0) invert(1); }
+		.site-footer .footer-copyright { font-size: var(--text-sm, 13px); font-weight: 600; }
+		.site-footer .footer-contact { font-size: var(--text-xs, 12px); color: #ccc; }
+		.site-footer .footer-contact a { color: #fff; text-decoration: underline; }
+
+		a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+			outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px;
+		}
+
+		@media (max-width: 640px) {
+			.topbar { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+			.page-wrap { padding: 20px 14px 50px; }
+			.card h3 { flex-wrap: wrap; gap: 10px; }
+			.form-grid { grid-template-columns: 1fr; }
+			table.students { display: block; overflow-x: auto; white-space: nowrap; }
+		}
+	</style>
+</head>
+<body>
+	<div class="topbar">
+		<div class="brand">
+			<span class="badge"><svg class="icon icon-md"><use href="/assets/frappe/icons/timeless/icons.svg#icon-users"></use></svg></span>
+			{{ school_name }} &middot; Manage Students
+		</div>
+		<div class="actions">
+			<span>{{ full_name }}</span>
+			{% if show_payments_link %}<a href="/fee-payment-portal">Payments</a>{% endif %}
+			{% if show_dashboard_link %}<a href="/school-dashboard">Dashboard</a>{% endif %}
+			<a href="#" id="logout-link">
+				<svg class="icon icon-sm"><use href="/assets/frappe/icons/timeless/icons.svg#icon-external-link"></use></svg>
+				Log out
+			</a>
+		</div>
+	</div>
+
+	<div class="page-wrap">
+		<h1 class="page-title">Manage Students</h1>
+		<p class="page-subtitle">Add new students, edit existing records, and enroll students into a class.</p>
+
+		<div class="card">
+			<h3>
+				<span><svg class="icon icon-sm"><use href="/assets/frappe/icons/timeless/icons.svg#icon-search"></use></svg> Find Student</span>
+				<button class="btn-primary" id="new-student-btn">
+					<svg class="icon icon-sm"><use href="/assets/frappe/icons/timeless/icons.svg#icon-add"></use></svg>
+					Add New Student
+				</button>
+			</h3>
+			<div class="search-box">
+				<svg class="icon icon-md"><use href="/assets/frappe/icons/timeless/icons.svg#icon-search"></use></svg>
+				<input type="text" id="student-search" placeholder="Search by name or ID..." autocomplete="off" />
+			</div>
+			<table class="students" id="results-table" style="display:none;">
+				<thead>
+					<tr><th>Student</th><th>ID</th><th>Class</th><th>Program</th><th></th></tr>
+				</thead>
+				<tbody id="results-body"></tbody>
+			</table>
+		</div>
+
+		<div class="card" id="form-card" style="display:none;">
+			<h3><span id="form-title">Add New Student</span></h3>
+			<div class="form-grid">
+				<div class="field"><label>First Name <span class="required">*</span></label><input type="text" id="f-first-name" /></div>
+				<div class="field"><label>Last Name</label><input type="text" id="f-last-name" /></div>
+				<div class="field"><label>Gender</label><select id="f-gender"><option value="">Select...</option></select></div>
+				<div class="field"><label>Date of Birth</label><input type="date" id="f-dob" /></div>
+				<div class="field"><label>Joining Date</label><input type="date" id="f-joining-date" /></div>
+				<div class="field"><label>Mobile Number</label><input type="text" id="f-mobile" /></div>
+				<div class="field full"><label>Email (auto-generated if left blank)</label><input type="text" id="f-email" placeholder="student@greshamprimary.ac.zw" /></div>
+
+				<div class="section-divider" id="guardian-section-label">Guardian (optional)</div>
+				<div class="field"><label>Guardian Name</label><input type="text" id="f-guardian-name" /></div>
+				<div class="field"><label>Guardian Phone</label><input type="text" id="f-guardian-phone" /></div>
+
+				<div class="section-divider" id="enroll-section-label">Enrollment</div>
+				<div class="field"><label>Program</label><select id="f-program"><option value="">Select...</option></select></div>
+				<div class="field"><label>Academic Year</label><select id="f-academic-year"><option value="">Select...</option></select></div>
+				<div class="field full"><label>Class</label><select id="f-student-group"><option value="">Select...</option></select></div>
+			</div>
+			<div class="form-actions">
+				<button class="btn-primary" id="save-btn">Save</button>
+				<button class="btn-secondary" id="cancel-btn">Cancel</button>
+			</div>
+		</div>
+	</div>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<img src="https://edupro.co.zw/assets/img/logo.png" alt="Edupro" class="footer-logo" />
+			<div class="footer-copyright">Edupro School Management System &copy; 2026</div>
+			<div class="footer-contact">
+				Contact: +263 788 111 611 &nbsp;|&nbsp; Email: <a href="mailto:info@edupro.co.zw">info@edupro.co.zw</a>
+				&nbsp;|&nbsp; Website: <a href="https://www.edupro.co.zw" target="_blank" rel="noopener">www.edupro.co.zw</a>
+			</div>
+		</div>
+	</footer>
+
+	<div class="toast" id="toast"></div>
+
+	<script>
+	(function () {
+		const csrfToken = "{{ frappe.session.csrf_token }}";
+		let editingStudent = null;
+		let allGroups = [];
+
+		function apiCall(method, args) {
+			return fetch("/api/method/" + method, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": csrfToken },
+				body: JSON.stringify(args || {}),
+			}).then(async (res) => {
+				const data = await res.json();
+				if (!res.ok) {
+					const msg = (data && data._server_messages)
+						? JSON.parse(data._server_messages).map(m => JSON.parse(m).message).join(" ")
+						: (data && data.exception) || "Something went wrong.";
+					throw new Error(msg);
+				}
+				return data.message;
+			});
+		}
+
+		function showToast(message, type) {
+			const el = document.getElementById("toast");
+			el.className = "toast " + type;
+			el.innerHTML =
+				'<svg class="icon icon-md"><use href="/assets/frappe/icons/timeless/icons.svg#icon-' +
+				(type === "success" ? "solid-success" : "solid-error") +
+				'"></use></svg><span>' + message + "</span>";
+			requestAnimationFrame(() => el.classList.add("show"));
+			setTimeout(() => el.classList.remove("show"), 4500);
+		}
+
+		function loadFormOptions() {
+			return apiCall("edupro_custom.edupro_custom.api.students.get_form_options", {}).then((opts) => {
+				const genderSel = document.getElementById("f-gender");
+				(opts.genders || []).forEach((g) => {
+					const o = document.createElement("option"); o.value = g; o.textContent = g;
+					genderSel.appendChild(o);
+				});
+				const progSel = document.getElementById("f-program");
+				(opts.programs || []).forEach((p) => {
+					const o = document.createElement("option"); o.value = p; o.textContent = p;
+					progSel.appendChild(o);
+				});
+				const yearSel = document.getElementById("f-academic-year");
+				(opts.academic_years || []).forEach((y) => {
+					const o = document.createElement("option"); o.value = y; o.textContent = y;
+					yearSel.appendChild(o);
+				});
+				allGroups = opts.student_groups || [];
+				renderGroupOptions();
+			});
+		}
+
+		function renderGroupOptions(filterProgram) {
+			const sel = document.getElementById("f-student-group");
+			const current = sel.value;
+			sel.innerHTML = '<option value="">Select...</option>';
+			allGroups
+				.filter((g) => !filterProgram || g.program === filterProgram)
+				.forEach((g) => {
+					const o = document.createElement("option"); o.value = g.name; o.textContent = g.name;
+					sel.appendChild(o);
+				});
+			if ([...sel.options].some((o) => o.value === current)) sel.value = current;
+		}
+
+		document.getElementById("f-program").addEventListener("change", (e) => renderGroupOptions(e.target.value));
+
+		// --- Search ---
+		const searchInput = document.getElementById("student-search");
+		let searchTimer = null;
+		searchInput.addEventListener("input", () => {
+			clearTimeout(searchTimer);
+			const txt = searchInput.value.trim();
+			if (!txt) { document.getElementById("results-table").style.display = "none"; return; }
+			searchTimer = setTimeout(() => doSearch(txt), 300);
+		});
+
+		function doSearch(txt) {
+			apiCall("frappe.client.get_list", {
+				doctype: "Student",
+				or_filters: JSON.stringify({
+					student_name: ["like", "%" + txt + "%"],
+					name: ["like", "%" + txt + "%"],
+				}),
+				fields: JSON.stringify(["name", "student_name"]),
+				limit_page_length: 20,
+			}).then((rows) => renderResults(rows || []));
+		}
+
+		function renderResults(rows) {
+			const table = document.getElementById("results-table");
+			const tbody = document.getElementById("results-body");
+			tbody.innerHTML = "";
+			if (!rows.length) { table.style.display = "none"; return; }
+			table.style.display = "table";
+
+			rows.forEach((r) => {
+				const tr = document.createElement("tr");
+				tr.innerHTML =
+					"<td>" + (r.student_name || "") + "</td>" +
+					"<td>" + r.name + "</td>" +
+					'<td class="group-cell">&hellip;</td>' +
+					'<td class="program-cell">&hellip;</td>' +
+					'<td><a href="#" class="edit-link" data-student="' + r.name + '">Edit</a></td>';
+				tbody.appendChild(tr);
+
+				apiCall("edupro_custom.edupro_custom.api.students.get_student_detail", { student: r.name })
+					.then((detail) => {
+						tr.querySelector(".group-cell").textContent = (detail.student_groups || []).join(", ") || "—";
+						tr.querySelector(".program-cell").textContent = detail.program || "—";
+					})
+					.catch(() => {});
+			});
+
+			tbody.querySelectorAll(".edit-link").forEach((link) => {
+				link.addEventListener("click", (e) => {
+					e.preventDefault();
+					openEditForm(link.dataset.student);
+				});
+			});
+		}
+
+		// --- Form open/close ---
+		function resetForm() {
+			editingStudent = null;
+			document.getElementById("form-title").textContent = "Add New Student";
+			["f-first-name", "f-last-name", "f-dob", "f-joining-date", "f-mobile", "f-email",
+				"f-guardian-name", "f-guardian-phone"].forEach((id) => (document.getElementById(id).value = ""));
+			document.getElementById("f-gender").value = "";
+			document.getElementById("f-program").value = "";
+			document.getElementById("f-academic-year").value = "";
+			renderGroupOptions();
+			document.getElementById("f-student-group").value = "";
+			document.getElementById("guardian-section-label").style.display = "";
+			document.getElementById("f-guardian-name").closest(".field").style.display = "";
+			document.getElementById("f-guardian-phone").closest(".field").style.display = "";
+			document.getElementById("f-email").parentElement.querySelector("label").textContent =
+				"Email (auto-generated if left blank)";
+		}
+
+		function openAddForm() {
+			resetForm();
+			document.getElementById("form-card").style.display = "block";
+			document.getElementById("form-card").scrollIntoView({ behavior: "smooth" });
+		}
+
+		function openEditForm(student) {
+			apiCall("edupro_custom.edupro_custom.api.students.get_student_detail", { student }).then((d) => {
+				resetForm();
+				editingStudent = student;
+				document.getElementById("form-title").textContent = "Edit " + (d.first_name || "") + " " + (d.last_name || "");
+				document.getElementById("f-first-name").value = d.first_name || "";
+				document.getElementById("f-last-name").value = d.last_name || "";
+				document.getElementById("f-gender").value = d.gender || "";
+				document.getElementById("f-dob").value = d.date_of_birth || "";
+				document.getElementById("f-joining-date").value = d.joining_date || "";
+				document.getElementById("f-mobile").value = d.student_mobile_number || "";
+				document.getElementById("f-email").value = d.student_email_id || "";
+				document.getElementById("f-email").parentElement.querySelector("label").textContent = "Email";
+				document.getElementById("f-program").value = d.program || "";
+				renderGroupOptions(d.program);
+				document.getElementById("f-academic-year").value = d.academic_year || "";
+				if (d.student_groups && d.student_groups.length) {
+					document.getElementById("f-student-group").value = d.student_groups[0];
+				}
+				// Editing an existing student re-uses the enroll action for class changes;
+				// guardian attachment is add-time only in this simple form.
+				document.getElementById("guardian-section-label").style.display = "none";
+				document.getElementById("f-guardian-name").closest(".field").style.display = "none";
+				document.getElementById("f-guardian-phone").closest(".field").style.display = "none";
+
+				document.getElementById("form-card").style.display = "block";
+				document.getElementById("form-card").scrollIntoView({ behavior: "smooth" });
+			}).catch((e) => showToast(e.message, "error"));
+		}
+
+		document.getElementById("new-student-btn").addEventListener("click", openAddForm);
+		document.getElementById("cancel-btn").addEventListener("click", () => {
+			document.getElementById("form-card").style.display = "none";
+		});
+
+		document.getElementById("save-btn").addEventListener("click", () => {
+			const firstName = document.getElementById("f-first-name").value.trim();
+			if (!firstName) { showToast("First name is required.", "error"); return; }
+
+			const payload = {
+				first_name: firstName,
+				last_name: document.getElementById("f-last-name").value.trim(),
+				gender: document.getElementById("f-gender").value,
+				date_of_birth: document.getElementById("f-dob").value,
+				joining_date: document.getElementById("f-joining-date").value,
+				student_mobile_number: document.getElementById("f-mobile").value.trim(),
+				student_email_id: document.getElementById("f-email").value.trim(),
+			};
+			const program = document.getElementById("f-program").value;
+			const academicYear = document.getElementById("f-academic-year").value;
+			const studentGroup = document.getElementById("f-student-group").value;
+
+			const btn = document.getElementById("save-btn");
+			btn.disabled = true;
+
+			let chain;
+			if (editingStudent) {
+				chain = apiCall("edupro_custom.edupro_custom.api.students.update_student", {
+					student: editingStudent, data: JSON.stringify(payload),
+				});
+			} else {
+				payload.guardian_name = document.getElementById("f-guardian-name").value.trim();
+				payload.guardian_phone = document.getElementById("f-guardian-phone").value.trim();
+				if (program) payload.program = program;
+				if (academicYear) payload.academic_year = academicYear;
+				if (studentGroup) payload.student_group = studentGroup;
+				chain = apiCall("edupro_custom.edupro_custom.api.students.create_student", {
+					data: JSON.stringify(payload),
+				});
+			}
+
+			chain.then((res) => {
+				const studentName = res.student || editingStudent;
+				let enrollChain = Promise.resolve();
+				if (editingStudent && program && academicYear) {
+					enrollChain = apiCall("edupro_custom.edupro_custom.api.students.enroll_student", {
+						student: studentName, program, academic_year: academicYear, student_group: studentGroup,
+					});
+				}
+				return enrollChain.then(() => {
+					showToast("Student saved successfully.", "success");
+					document.getElementById("form-card").style.display = "none";
+					searchInput.value = studentName;
+					doSearch(studentName);
+				});
+			}).catch((e) => {
+				showToast(e.message, "error");
+			}).finally(() => {
+				btn.disabled = false;
+			});
+		});
+
+		document.getElementById("logout-link").addEventListener("click", (e) => {
+			e.preventDefault();
+			apiCall("logout", {}).finally(() => (window.location.href = "/login"));
+		});
+
+		loadFormOptions();
+	})();
+	</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+ "creation": "2026-07-13 10:21:43.864648",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Student",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Total Students",
+ "method": "edupro_custom.edupro_custom.api.dashboard.total_students",
+ "modified": "2026-07-13 11:50:48.240269",
+ "modified_by": "Administrator",
+ "module": "Edupro Custom",
+ "name": "Total Students",
+ "owner": "Administrator",
+ "report_function": "Sum",
+ "show_full_number": 0,
+ "show_percentage_stats": 0,
+ "stats_time_interval": "Daily",
+ "type": "Custom"
+}

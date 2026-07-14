@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+node_modules/
+edupro_custom/setup_temp.py
