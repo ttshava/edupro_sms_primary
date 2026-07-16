@@ -27,6 +27,10 @@ fixtures = [
 		"dt": "Custom Field",
 		"filters": [["name", "in", ["Student-previous_years_outstanding_balance"]]],
 	},
+	{
+		"dt": "Property Setter",
+		"filters": [["name", "in", ["User-send_welcome_email-default"]]],
+	},
 ]
 
 # Apps
@@ -162,13 +166,11 @@ role_home_page = {
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"User": {
+		"before_insert": "edupro_custom.edupro_custom.overrides.suppress_welcome_email",
+	},
+}
 
 # Scheduled Tasks
 # ---------------
