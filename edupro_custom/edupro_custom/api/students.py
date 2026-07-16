@@ -173,8 +173,31 @@ def enroll_student(student, program, academic_year, student_group=None):
 		enrollment.submit()
 
 	added_to_group = False
+	moved_from_groups = []
 	if student_group:
 		frappe.has_permission("Student Group", ptype="write", throw=True)
+
+		# A student is only ever active in one class at a time -- moving them to a
+		# new class must deactivate whatever other class(es) they were active in,
+		# otherwise editing a student's Class field just adds a second active
+		# membership instead of moving them.
+		for row in frappe.get_all(
+			"Student Group Student",
+			filters={"student": student, "parenttype": "Student Group", "active": 1},
+			fields=["parent"],
+		):
+			if row.parent == student_group:
+				continue
+			other_group = frappe.get_doc("Student Group", row.parent)
+			changed = False
+			for r in other_group.students:
+				if r.student == student and r.active:
+					r.active = 0
+					changed = True
+			if changed:
+				other_group.save()
+				moved_from_groups.append(row.parent)
+
 		group = frappe.get_doc("Student Group", student_group)
 		existing_row = next((row for row in group.students if row.student == student), None)
 		if existing_row:
@@ -197,6 +220,7 @@ def enroll_student(student, program, academic_year, student_group=None):
 	return {
 		"program_enrollment": enrollment.name,
 		"added_to_group": added_to_group,
+		"moved_from_groups": moved_from_groups,
 	}
 
 
