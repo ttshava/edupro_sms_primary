@@ -75,6 +75,16 @@
 			padding: 0 18px; height: 44px; font-size: var(--text-sm, 13px); font-weight: 600; cursor: pointer; font-family: var(--font-stack);
 		}
 		.btn-secondary:hover { background: var(--gray-200, #e5e5e5); }
+		.btn-danger {
+			background: #fff; color: var(--red-700, #b91c1c); border: 1px solid var(--red-200, #fecaca); border-radius: var(--portal-radius-sm);
+			padding: 0 16px; height: 40px; font-size: var(--text-sm, 13px); font-weight: 600; cursor: pointer; font-family: var(--font-stack);
+		}
+		.btn-danger:hover { background: var(--red-50, #fef2f2); }
+		.btn-outline {
+			background: #fff; color: var(--text-color, #1c1c1c); border: 1px solid var(--border-color, #d1d8dd); border-radius: var(--portal-radius-sm);
+			padding: 0 16px; height: 40px; font-size: var(--text-sm, 13px); font-weight: 600; cursor: pointer; font-family: var(--font-stack);
+		}
+		.btn-outline:hover { background: var(--gray-50, #f8f8f8); }
 
 		.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 		.field { margin-bottom: 4px; }
@@ -90,7 +100,16 @@
 			grid-column: 1 / -1; margin: 8px 0 2px; padding-top: 14px; border-top: 1px solid var(--border-color, #e0e0e0);
 			font-size: var(--text-xs, 12px); text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, #8d99a6);
 		}
-		.form-actions { display: flex; gap: 10px; margin-top: 20px; }
+		.form-actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+		.class-chip {
+			display: inline-flex; align-items: center; gap: 8px; background: var(--gray-100, #f1f1f1);
+			border-radius: 999px; padding: 5px 6px 5px 12px; font-size: var(--text-sm, 13px); margin: 0 6px 6px 0;
+		}
+		.class-chip button {
+			background: #fff; border: 1px solid var(--border-color, #d1d8dd); border-radius: 999px; cursor: pointer;
+			font-size: var(--text-xs, 11px); padding: 3px 9px; color: var(--text-muted, #8d99a6); font-family: var(--font-stack);
+		}
+		.class-chip button:hover { color: var(--red-700, #b91c1c); border-color: var(--red-200, #fecaca); }
 
 		.toast {
 			position: fixed; top: 20px; right: 20px; padding: 14px 18px; border-radius: var(--portal-radius-sm);
@@ -190,10 +209,16 @@
 				<div class="field"><label>Program</label><select id="f-program"><option value="">Select...</option></select></div>
 				<div class="field"><label>Academic Year</label><select id="f-academic-year"><option value="">Select...</option></select></div>
 				<div class="field full"><label>Class</label><select id="f-student-group"><option value="">Select...</option></select></div>
+				<div class="field full" id="current-classes-field" style="display:none;">
+					<label>Currently Enrolled In</label>
+					<div id="current-classes-list"></div>
+				</div>
 			</div>
 			<div class="form-actions">
 				<button class="btn-primary" id="save-btn">Save</button>
 				<button class="btn-secondary" id="cancel-btn">Cancel</button>
+				<button class="btn-outline" id="withdraw-btn" style="display:none; margin-left:auto;">Withdraw from Program</button>
+				<button class="btn-danger" id="delete-btn" style="display:none;">Delete Student</button>
 			</div>
 		</div>
 	</div>
@@ -354,6 +379,41 @@
 			document.getElementById("f-guardian-phone").closest(".field").style.display = "";
 			document.getElementById("f-email").parentElement.querySelector("label").textContent =
 				"Email (auto-generated if left blank)";
+			document.getElementById("current-classes-field").style.display = "none";
+			document.getElementById("current-classes-list").innerHTML = "";
+			document.getElementById("delete-btn").style.display = "none";
+			document.getElementById("withdraw-btn").style.display = "none";
+		}
+
+		function renderCurrentClasses(student, groups) {
+			const field = document.getElementById("current-classes-field");
+			const list = document.getElementById("current-classes-list");
+			list.innerHTML = "";
+			if (!groups || !groups.length) {
+				field.style.display = "none";
+				return;
+			}
+			field.style.display = "";
+			groups.forEach((g) => {
+				const chip = document.createElement("span");
+				chip.className = "class-chip";
+				chip.innerHTML = "<span>" + g + "</span>";
+				const btn = document.createElement("button");
+				btn.type = "button";
+				btn.textContent = "Unenroll";
+				btn.addEventListener("click", () => {
+					if (!confirm('Remove this student from class "' + g + '"?')) return;
+					apiCall("edupro_custom.edupro_custom.api.students.unenroll_student", {
+						student, student_group: g,
+					}).then(() => {
+						showToast("Removed from " + g + ".", "success");
+						openEditForm(student);
+						doSearch(searchInput.value.trim());
+					}).catch((e) => showToast(e.message, "error"));
+				});
+				chip.appendChild(btn);
+				list.appendChild(chip);
+			});
 		}
 
 		function openAddForm() {
@@ -388,6 +448,11 @@
 				document.getElementById("f-guardian-name").closest(".field").style.display = "none";
 				document.getElementById("f-guardian-phone").closest(".field").style.display = "none";
 
+				renderCurrentClasses(student, d.student_groups);
+				document.getElementById("delete-btn").style.display = "";
+				document.getElementById("withdraw-btn").style.display =
+					(d.student_groups && d.student_groups.length) || d.program ? "" : "none";
+
 				document.getElementById("form-card").style.display = "block";
 				document.getElementById("form-card").scrollIntoView({ behavior: "smooth" });
 			}).catch((e) => showToast(e.message, "error"));
@@ -396,6 +461,31 @@
 		document.getElementById("new-student-btn").addEventListener("click", openAddForm);
 		document.getElementById("cancel-btn").addEventListener("click", () => {
 			document.getElementById("form-card").style.display = "none";
+		});
+
+		document.getElementById("withdraw-btn").addEventListener("click", () => {
+			if (!editingStudent) return;
+			if (!confirm("Withdraw this student from their program entirely? This cancels their enrollment and removes them from all classes. This does not delete the student record.")) return;
+			apiCall("edupro_custom.edupro_custom.api.students.unenroll_student", {
+				student: editingStudent, withdraw_program: true,
+			}).then(() => {
+				showToast("Student withdrawn from program.", "success");
+				openEditForm(editingStudent);
+				doSearch(searchInput.value.trim());
+			}).catch((e) => showToast(e.message, "error"));
+		});
+
+		document.getElementById("delete-btn").addEventListener("click", () => {
+			if (!editingStudent) return;
+			const name = document.getElementById("form-title").textContent.replace(/^Edit /, "");
+			if (!confirm('Permanently delete "' + name + '"? This cannot be undone. Students with billing history cannot be deleted.')) return;
+			apiCall("edupro_custom.edupro_custom.api.students.delete_student", {
+				student: editingStudent,
+			}).then(() => {
+				showToast("Student deleted.", "success");
+				document.getElementById("form-card").style.display = "none";
+				doSearch(searchInput.value.trim());
+			}).catch((e) => showToast(e.message, "error"));
 		});
 
 		document.getElementById("save-btn").addEventListener("click", () => {

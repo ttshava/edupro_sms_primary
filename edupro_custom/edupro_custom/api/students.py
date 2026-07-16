@@ -176,10 +176,13 @@ def enroll_student(student, program, academic_year, student_group=None):
 	if student_group:
 		frappe.has_permission("Student Group", ptype="write", throw=True)
 		group = frappe.get_doc("Student Group", student_group)
-		already_in_group = any(
-			row.student == student and row.active for row in group.students
-		)
-		if not already_in_group:
+		existing_row = next((row for row in group.students if row.student == student), None)
+		if existing_row:
+			if not existing_row.active:
+				existing_row.active = 1
+				group.save()
+				added_to_group = True
+		else:
 			group.append(
 				"students",
 				{
@@ -195,6 +198,123 @@ def enroll_student(student, program, academic_year, student_group=None):
 		"program_enrollment": enrollment.name,
 		"added_to_group": added_to_group,
 	}
+
+
+@frappe.whitelist()
+def unenroll_student(student, student_group=None, withdraw_program=False):
+	"""Remove a student from a class (student_group) and/or fully withdraw them
+	from their program for the year (cancels their Program Enrollment(s) and
+	deactivates every class membership tied to them). At least one of
+	student_group / withdraw_program must be given.
+	"""
+	withdraw_program = frappe.parse_json(withdraw_program) if isinstance(withdraw_program, str) else bool(withdraw_program)
+	if not student_group and not withdraw_program:
+		frappe.throw(_("Specify a class to remove the student from, or withdraw them from the program."))
+
+	removed_from_group = False
+	if student_group:
+		frappe.has_permission("Student Group", ptype="write", throw=True)
+		group = frappe.get_doc("Student Group", student_group)
+		changed = False
+		for row in group.students:
+			if row.student == student and row.active:
+				row.active = 0
+				changed = True
+		if changed:
+			group.save()
+			removed_from_group = True
+
+	cancelled_enrollments = []
+	if withdraw_program:
+		frappe.has_permission("Program Enrollment", ptype="cancel", throw=True)
+		frappe.has_permission("Student Group", ptype="write", throw=True)
+
+		for enrollment_name in frappe.get_all(
+			"Program Enrollment", filters={"student": student, "docstatus": 1}, pluck="name"
+		):
+			enrollment = frappe.get_doc("Program Enrollment", enrollment_name)
+			enrollment.cancel()
+			cancelled_enrollments.append(enrollment_name)
+
+		for row in frappe.get_all(
+			"Student Group Student",
+			filters={"student": student, "parenttype": "Student Group", "active": 1},
+			fields=["parent"],
+		):
+			group = frappe.get_doc("Student Group", row.parent)
+			changed = False
+			for r in group.students:
+				if r.student == student and r.active:
+					r.active = 0
+					changed = True
+			if changed:
+				group.save()
+
+	return {
+		"removed_from_group": removed_from_group,
+		"cancelled_enrollments": cancelled_enrollments,
+	}
+
+
+@frappe.whitelist()
+def delete_student(student):
+	frappe.has_permission("Student", ptype="delete", throw=True)
+
+	if not frappe.db.exists("Student", student):
+		frappe.throw(_("Student {0} not found.").format(student))
+
+	billing_docs = frappe.get_all("Sales Invoice", filters={"student": student}, limit_page_length=1)
+	if not billing_docs:
+		customer = frappe.db.get_value("Student", student, "customer")
+		if customer:
+			billing_docs = frappe.get_all(
+				"Payment Entry", filters={"party_type": "Customer", "party": customer}, limit_page_length=1
+			)
+	if billing_docs:
+		frappe.throw(
+			_(
+				"{0} has billing history (invoices or payments) and cannot be deleted, "
+				"to keep financial records intact. Disable the student instead if they've left the school."
+			).format(student)
+		)
+
+	frappe.has_permission("Program Enrollment", ptype="delete", throw=True)
+
+	doc = frappe.get_doc("Student", student)
+	user_email = doc.student_email_id
+	customer = doc.customer
+	guardian_names = [g.guardian for g in doc.guardians]
+
+	with as_administrator():
+		for enrollment_name in frappe.get_all(
+			"Program Enrollment", filters={"student": student}, pluck="name"
+		):
+			enrollment = frappe.get_doc("Program Enrollment", enrollment_name)
+			if enrollment.docstatus == 1:
+				enrollment.cancel()
+			frappe.delete_doc("Program Enrollment", enrollment_name, ignore_permissions=True, force=True)
+
+		for row in frappe.get_all(
+			"Student Group Student", filters={"student": student, "parenttype": "Student Group"}, fields=["parent"]
+		):
+			group = frappe.get_doc("Student Group", row.parent)
+			group.students = [s for s in group.students if s.student != student]
+			group.save(ignore_permissions=True)
+
+		frappe.delete_doc("Student", student, ignore_permissions=True, force=True)
+
+		for guardian in guardian_names:
+			other_students = frappe.get_all("Student Guardian", filters={"guardian": guardian}, limit_page_length=1)
+			if not other_students and frappe.db.exists("Guardian", guardian):
+				frappe.delete_doc("Guardian", guardian, ignore_permissions=True, force=True)
+
+		if user_email and frappe.db.exists("User", user_email):
+			frappe.delete_doc("User", user_email, ignore_permissions=True, force=True)
+
+		if customer and frappe.db.exists("Customer", customer):
+			frappe.delete_doc("Customer", customer, ignore_permissions=True, force=True)
+
+	return {"deleted": student}
 
 
 def _generate_student_email(first_name):
