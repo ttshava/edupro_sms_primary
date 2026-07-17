@@ -236,23 +236,25 @@
       <a class="nav-link" href="#autostart">5. Auto-Start</a>
       <a class="nav-link" href="#network">6. LAN / Wi-Fi Access</a>
       <a class="nav-link" href="#customization">7. Customization</a>
+      <a class="nav-link" href="#housekeeping">8. Data Housekeeping</a>
     </div>
     <div class="nav-group-label">User Manuals</div>
     <div class="nav-group">
-      <a class="nav-link" href="#manual-accounts">8. Accounts Office</a>
+      <a class="nav-link" href="#manual-accounts">9. Accounts Office</a>
       <a class="nav-link l2" href="#ao-login">Logging in</a>
       <a class="nav-link l2" href="#ao-payment">Recording a payment</a>
       <a class="nav-link l2" href="#ao-students">Managing students</a>
+      <a class="nav-link l2" href="#ao-lifecycle">Unenroll, withdraw, delete</a>
       <a class="nav-link l2" href="#ao-statement">Fee statements</a>
-      <a class="nav-link" href="#manual-head">9. School Head</a>
+      <a class="nav-link" href="#manual-head">10. School Head</a>
       <a class="nav-link l2" href="#sh-dashboard">Dashboard &amp; KPIs</a>
       <a class="nav-link l2" href="#sh-filters">Filtering</a>
       <a class="nav-link l2" href="#sh-insights">Class Insights</a>
       <a class="nav-link l2" href="#sh-report">Reports</a>
     </div>
     <div class="nav-group">
-      <a class="nav-link" href="#troubleshooting">10. Troubleshooting</a>
-      <a class="nav-link" href="#appendix">11. Appendix</a>
+      <a class="nav-link" href="#troubleshooting">11. Troubleshooting</a>
+      <a class="nav-link" href="#appendix">12. Appendix</a>
     </div>
   </nav>
 
@@ -265,8 +267,8 @@
       <h1>Edupro School Management System</h1>
       <p class="lede">A private, Desk-free portal for the Accounts Office and School Head, built on Frappe/ERPNext, covering fee collection, receipting, student records, and reporting for the whole school.</p>
       <div class="cover-meta">
-        <span>Version <strong>1.0</strong></span>
-        <span>Prepared <strong>14 Jul 2026</strong></span>
+        <span>Version <strong>1.1</strong></span>
+        <span>Prepared <strong>14 Jul 2026</strong>, updated <strong>17 Jul 2026</strong></span>
         <span>Built for <strong>Windows + Docker</strong></span>
         <span>Site <strong class="mono">gresham.localhost:8000</strong></span>
       </div>
@@ -282,9 +284,10 @@
           <div class="card">
             <h4><span class="badge role-a">Accounts Office</span></h4>
             <ul>
-              <li>Search or add a student</li>
+              <li>Search, add, edit, or delete a student</li>
               <li>Record a fee payment and print the receipt</li>
-              <li>Edit student details or enroll into a class</li>
+              <li>Enroll into a class, unenroll from a class, or withdraw from the program entirely</li>
+              <li>Enter/edit a student's outstanding balance from previous years</li>
               <li>Pull a student's fee statement</li>
             </ul>
           </div>
@@ -341,8 +344,15 @@
 
         <div class="callout">
           <span class="callout-label">Where the code lives</span>
-          All custom logic is in a single Frappe app, <code>apps/edupro_custom</code>, module name <strong>Edupro Custom</strong>. It contains no forked ERPNext or education code — only new doctype-adjacent pages (<code>www/*.py</code> + <code>.html</code>), whitelisted API methods, one print format, one query report, and fixtures for roles/permissions.
+          All custom logic is in a single Frappe app, <code>apps/edupro_custom</code>, module name <strong>Edupro Custom</strong>. It contains no forked ERPNext or education code — only new doctype-adjacent pages (<code>www/*.py</code> + <code>.html</code>), whitelisted API methods, one print format, one query report, fixtures for roles/permissions, and two small startup-time patches (below).
         </div>
+
+        <h3>Reliability patches</h3>
+        <p class="lede-section">Two behaviors are patched at boot, in <code>session_patch.py</code> and <code>overrides.py</code>, applied automatically every time bench starts (wired in via <code>edupro_custom/__init__.py</code>):</p>
+        <ul>
+          <li><strong>Self-healing sessions</strong> — Frappe caches each login session in Redis, checked before the database on every request. If a session's linked user is ever deleted or disabled elsewhere, the cache entry used to survive and keep crashing every subsequent request from that device with <code>User None is disabled</code>. Both the cache and the database are now cleaned up automatically the moment a stale session is encountered, and the visitor is quietly dropped back to the login page instead of seeing a crash.</li>
+          <li><strong>No welcome emails</strong> — this deployment has no mail server configured, so the "welcome email" Frappe normally sends when a new User is created (e.g. every time a new student is added) is suppressed for every new user, regardless of which code path created them.</li>
+        </ul>
       </section>
 
       <section id="features">
@@ -359,8 +369,10 @@
         <h3>Student records</h3>
         <ul>
           <li>Add a new student (bio fields, guardian, optional immediate class enrollment)</li>
-          <li>Edit an existing student's details</li>
-          <li>Enroll or move a student into a class (creates/reuses a Program Enrollment and a Student Group row)</li>
+          <li>Edit an existing student's details, including their outstanding balance from previous years</li>
+          <li>Enroll or move a student into a class (creates/reuses a Program Enrollment and a Student Group row) — moving to a new class automatically removes them from their old one, they're never active in two classes at once</li>
+          <li>Unenroll a student from an individual class, or withdraw them from the program entirely (cancels their enrollment and clears every class membership)</li>
+          <li>Delete a student outright — blocked with a clear message if they have any billing history (invoices/payments), so financial records can never be silently orphaned</li>
           <li>One shared page serves both roles, so Accounts Office and School Head see the same student list and edit form</li>
         </ul>
 
@@ -431,6 +443,11 @@ bench --site gresham.localhost migrate</code></pre>
           </li>
         </ol>
 
+        <div class="callout good">
+          <span class="callout-label">Live accounts on this deployment</span>
+          Two real logins already exist and are the only ones that should be used day to day: <code>accounts@gresham.localhost</code> (Accounts Office) and <code>heads@gresham.localhost</code> (School Head). Both are Website Users with no Desk access.
+        </div>
+
         <div class="callout warn">
           <span class="callout-label">Hosts file</span>
           <code>gresham.localhost</code> resolves automatically on most systems because <code>.localhost</code> always maps to 127.0.0.1. If it doesn't resolve on yours, add <code>127.0.0.1 gresham.localhost</code> to your hosts file.
@@ -497,6 +514,26 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
           <pre style="margin-top:8px;"><code>New-NetFirewallRule -DisplayName "Edupro Site Port 8000" `
   -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow</code></pre>
         </div>
+
+        <h3>Remote access from off-site (e.g. the School Head at home)</h3>
+        <p>The school's internet connection is Starlink on a standard residential plan, which sits behind Carrier-Grade NAT (CGNAT) — there is no setting on the Starlink app or router that can open an inbound port to this machine, so plain port forwarding to the public internet does not work here, and won't unless the Starlink plan is upgraded to one with a real public IPv4 address.</p>
+        <p>A free Dynamic DNS hostname is already set up and self-maintaining, ready for whichever remote-access method gets chosen later:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Dynamic DNS hostname</td><td class="mono">greshamprimary.duckdns.org</td></tr>
+              <tr><td>Update script</td><td class="mono">C:\Users\Public\Documents\Edupro-System\startup\Edupro-DuckDNS-Update.ps1</td></tr>
+              <tr><td>Scheduled task</td><td>"Edupro DuckDNS Update", runs every 5 minutes indefinitely</td></tr>
+              <tr><td>Log</td><td class="mono">C:\Users\Public\Documents\Edupro-System\logs\duckdns-update.log</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>This hostname always resolves to the school's current public IP, but by itself doesn't grant remote access while CGNAT is in place. Two workable paths forward, neither implemented yet:</p>
+        <ul>
+          <li><strong>Tailscale</strong> (recommended) — a small app on this PC plus one on the School Head's device; sidesteps CGNAT entirely, no domain or port needed, free at this scale.</li>
+          <li><strong>Upgrade the Starlink plan</strong> to one with a real public IPv4 address, which would make the port-forward approach above work as originally designed.</li>
+        </ul>
       </section>
 
       <section id="customization">
@@ -524,8 +561,23 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
         <p>Every portal screen follows the same recipe: a <code>www/&lt;page&gt;.py</code> with a <code>get_context(context)</code> that checks <code>frappe.session.user</code>'s roles and sets <code>context.no_cache = 1</code>, paired with a <code>www/&lt;page&gt;.html</code> that uses <code>{{ include_style('website.bundle.css') }}</code> for Frappe's design tokens and calls whitelisted methods in <code>edupro_custom/api/*.py</code> via <code>fetch()</code> for data.</p>
       </section>
 
+      <section id="housekeeping">
+        <h2><span class="num">8</span> Data Housekeeping (Excel Import/Export)</h2>
+        <p class="lede-section">Bulk data work — backfilling previous-years balances, producing backups — isn't a built-in portal feature. It's done on request via one-off scripts run against the backend, using the same <code>previous_years_outstanding_balance</code> field and student records the portals already use. Ask for either of these any time; nothing here runs automatically.</p>
+
+        <h3>Bulk-entering previous-years balances from Excel</h3>
+        <ol class="steps">
+          <li><strong>Template generated per grade</strong> — one workbook per program (ECD A, ECD B, Grade 1–7), listing every student in that grade grouped by class, with a single yellow "Balance Owed (Prev. Years)" column to fill in and an auto-summing total row.</li>
+          <li><strong>Accounts Office fills it in</strong> — offline, in Excel, at their own pace.</li>
+          <li><strong>Hand the completed file back</strong> — every Student ID is validated against the system before anything is written, and the file's own total is cross-checked against what actually lands in the database afterward, so a mismatch would be caught immediately rather than silently applied.</li>
+        </ol>
+
+        <h3>Full student records backup</h3>
+        <p>A point-in-time export — one workbook per grade (plus one for currently-unenrolled students) — covering every field on the student record: name, gender, date of birth, joining date, email, mobile, guardian contact, program/class, and the full financial position (previous-years balance, Term 1 and Term 2 billed/collected/outstanding, and a grand total). Useful as an offline archival copy or for sharing a read-only snapshot outside the system. This is a snapshot, not a live sync — request a fresh one whenever an up-to-date copy is needed.</p>
+      </section>
+
       <section id="manual-accounts">
-        <h2><span class="num">8</span> User Manual — Accounts Office</h2>
+        <h2><span class="num">9</span> User Manual — Accounts Office</h2>
         <p class="lede-section">Everything the Accounts Office needs, from logging in to closing a term.</p>
 
         <h3 id="ao-login">Logging in</h3>
@@ -573,7 +625,7 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
         <ul>
           <li><strong>Add a student</strong> — fill in name, gender, date of birth, and (optionally) enroll them into a program/year/class right away.</li>
           <li><strong>Edit a student</strong> — search, open their record, update any field, and save.</li>
-          <li><strong>Enroll / change class</strong> — from an existing student's edit view, use the enrollment section to place them into a Program, Academic Year, and Class (Student Group). Re-running this for a student already enrolled that year simply updates their class, it won't create a duplicate enrollment.</li>
+          <li><strong>Enroll / change class</strong> — from an existing student's edit view, use the enrollment section to place them into a Program, Academic Year, and Class (Student Group). Re-running this for a student already enrolled that year simply updates their class, it won't create a duplicate enrollment — and picking a different class automatically removes them from whichever class they were in before, so they're never left active in two classes at once.</li>
         </ul>
         <div class="shot">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>
@@ -584,12 +636,24 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
           </div>
         </div>
 
+        <h3 id="ao-lifecycle">Unenrolling, withdrawing, and deleting a student</h3>
+        <p>On an existing student's edit view, below the enrollment fields:</p>
+        <ul>
+          <li><strong>Unenroll from a class</strong> — each class the student is currently active in shows as a chip with its own <em>Unenroll</em> button, removing just that one class membership.</li>
+          <li><strong>Withdraw from Program</strong> — cancels the student's Program Enrollment and clears every class membership at once. The student record itself is untouched, so this is reversible by re-enrolling them later.</li>
+          <li><strong>Delete Student</strong> — permanently removes the student, their enrollment history, class memberships, guardian (if not shared with another student), and their login/customer records. If the student has any billing history — an invoice or a payment — deletion is blocked with a clear explanation instead, so financial records can never be silently lost. Disable the student instead if they've left the school but have billing history.</li>
+        </ul>
+        <div class="callout warn">
+          <span class="callout-label">No undo</span>
+          Deleting a student cannot be undone from the portal. Unenrolling and withdrawing are both safe to reverse by re-enrolling the student afterward.
+        </div>
+
         <h3 id="ao-statement">Fee statements</h3>
-        <p>From a student's record, select <em>Fee Statement</em> for a printable, term-by-term history of what they were billed, what's been collected, and what's outstanding — useful for parent queries or end-of-term reconciliation.</p>
+        <p>From a student's record, select <em>Fee Statement</em> for a printable, term-by-term history of what they were billed, what's been collected, and what's outstanding — including a <strong>Balance Brought Forward</strong> line for anything owed from previous years, and a combined total. Useful for parent queries or end-of-term reconciliation.</p>
       </section>
 
       <section id="manual-head">
-        <h2><span class="num">9</span> User Manual — School Head</h2>
+        <h2><span class="num">10</span> User Manual — School Head</h2>
         <p class="lede-section">A read-first view of the school's financial and enrollment position, with the same student-management tools as the Accounts Office.</p>
 
         <h3 id="sh-dashboard">Dashboard &amp; KPIs</h3>
@@ -624,7 +688,7 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
       </section>
 
       <section id="troubleshooting">
-        <h2><span class="num">10</span> Troubleshooting</h2>
+        <h2><span class="num">11</span> Troubleshooting</h2>
 
         <h4>The site won't load</h4>
         <ul>
@@ -648,16 +712,16 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
       </section>
 
       <section id="appendix">
-        <h2><span class="num">11</span> Appendix</h2>
+        <h2><span class="num">12</span> Appendix</h2>
 
         <h3>Roles &amp; permissions matrix</h3>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Doctype</th><th>Accounts Office</th><th>School Head</th></tr></thead>
             <tbody>
-              <tr><td>Student</td><td>Read, Write, Create</td><td>Read, Write, Create</td></tr>
+              <tr><td>Student</td><td>Read, Write, Create, Delete</td><td>Read, Write, Create, Delete</td></tr>
               <tr><td>Guardian</td><td>Read, Write, Create</td><td>Read, Write, Create</td></tr>
-              <tr><td>Program Enrollment</td><td>Read, Write, Create, Submit</td><td>Read, Write, Create, Submit</td></tr>
+              <tr><td>Program Enrollment</td><td>Read, Write, Create, Submit, Cancel, Delete</td><td>Read, Write, Create, Submit, Cancel, Delete</td></tr>
               <tr><td>Student Group</td><td>Read, Write</td><td>Read, Write</td></tr>
               <tr><td>Sales Invoice</td><td>Read</td><td>Read, Report</td></tr>
               <tr><td>Payment Entry</td><td>Read, Write, Create, Submit</td><td>Read</td></tr>
@@ -668,19 +732,25 @@ Start-ScheduledTask -TaskName "Edupro AutoStart"</code></pre>
 
         <h3>File map — <code>apps/edupro_custom</code></h3>
         <pre><code>edupro_custom/
-├── hooks.py                       role_home_page, fixtures, app metadata
+├── __init__.py                    applies session_patch at boot
+├── session_patch.py               self-healing sessions + cache-clearing delete_session
+├── hooks.py                       role_home_page, fixtures, doc_events, app metadata
 ├── www/
 │   ├── fee_payment_portal.py/html      Accounts Office landing page
 │   ├── school_dashboard.py/html        School Head landing page + Class Insights
-│   ├── student_management.py/html      Shared add/edit/enroll page
+│   ├── student_management.py/html      Shared add/edit/enroll/unenroll/delete page
 │   └── student_fee_statement.py/html   Per-student printable statement
 ├── edupro_custom/api/
-│   ├── fee_payment.py             get_student_info, get_outstanding_fees, record_payment
-│   ├── students.py                create_student, update_student, enroll_student
+│   ├── fee_payment.py             get_student_info, get_outstanding_fees, record_payment, get_student_statement
+│   ├── students.py                create/update/enroll/unenroll/delete_student
 │   └── dashboard.py                get_overview, get_fee_table, get_class_breakdown
+├── edupro_custom/overrides.py     suppress_welcome_email (User before_insert hook)
 ├── edupro_custom/report/fee_collection_overview/    Query report
 ├── edupro_custom/number_card/     Total Students, Fees Collected, Outstanding Balance
-└── fixtures/                      role.json, custom_docperm.json, mode_of_payment.json, workspace.json</code></pre>
+├── docs/documentation.html        this document
+└── fixtures/                      role, custom_docperm, mode_of_payment, workspace,
+                                    custom_field (previous_years_outstanding_balance),
+                                    property_setter (default send_welcome_email = 0)</code></pre>
 
         <h3>Glossary</h3>
         <div class="table-wrap">
